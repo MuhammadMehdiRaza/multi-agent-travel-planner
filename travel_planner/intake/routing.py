@@ -128,10 +128,17 @@ BUDGET_PATTERN = re.compile(
 )
 
 
+# A keyword may end with a common English ending: "flight" matches "flights", "stay" matches "staying".
+WORD_ENDINGS = r"(s|es|ed|ing|er|ers)?"
+
+
 def contains_word(text: str, words: list[str]) -> bool:
-    """True if any of the words starts a word in the text ("flight" also matches "flights")."""
+    """True if a whole word of the text is one of the words, maybe with a common ending.
+
+    "cost" matches "costs" but not "Costa", and "rain" matches "raining" but not "Rainbow".
+    """
     for word in words:
-        if re.search(r"\b" + re.escape(word), text):
+        if re.search(r"\b" + re.escape(word) + WORD_ENDINGS + r"\b", text):
             return True
     return False
 
@@ -142,15 +149,7 @@ class KeywordRoutingStrategy(RoutingStrategy):
     def route(self, query: str) -> RoutingDecision:
         lowered = query.lower()
         budget_text = self.find_budget(query)
-
-        agents = []
-        for agent, words in AGENT_KEYWORDS.items():
-            if contains_word(lowered, words):
-                agents.append(agent)
-        if not agents or contains_word(lowered, COMPLETE_TRIP_WORDS):
-            agents = list(RESEARCH_AGENTS)  # a general trip request needs all research
-        if budget_text or contains_word(lowered, BUDGET_KEYWORDS):
-            agents.append(AgentName.BUDGET)
+        agents = self.select_agents(lowered, budget_text)
 
         constraints = TripConstraints.from_mapping({
             "destination": self.find_destination(query),
@@ -166,6 +165,19 @@ class KeywordRoutingStrategy(RoutingStrategy):
             reasoning=f"Rule-based routing selected: {names}",
             strategy_name=self.name,
         )
+
+    @staticmethod
+    def select_agents(lowered_query: str, budget_text: str) -> list[AgentName]:
+        """The agents whose keywords appear in the request; all research agents for a general trip."""
+        agents = []
+        for agent, words in AGENT_KEYWORDS.items():
+            if contains_word(lowered_query, words):
+                agents.append(agent)
+        if not agents or contains_word(lowered_query, COMPLETE_TRIP_WORDS):
+            agents = list(RESEARCH_AGENTS)  # a general trip request needs all research
+        if budget_text or contains_word(lowered_query, BUDGET_KEYWORDS):
+            agents.append(AgentName.BUDGET)
+        return agents
 
     @staticmethod
     def find_destination(query: str) -> str:
