@@ -57,12 +57,15 @@ class BudgetParser:
 
     def _find_currency(self, lowered: str, unit: str | None) -> str:
         for marker, currency in CURRENCY_MARKERS:
-            if marker.isalpha() or " " in marker:
-                found = re.search(r"\b" + marker, lowered) is not None
-            else:
-                found = marker in lowered  # currency symbols such as $ or €
-            if found:
+            if mentions(lowered, marker):
                 return currency
         if unit in SOUTH_ASIAN_UNITS:
             return "PKR"  # lakh / crore amounts are rupees
         return self._default_currency
+
+
+def mentions(lowered_text: str, marker: str) -> bool:
+    """Words ("usd", "rupee") must start a word of the text; symbols ("$", "€") can be anywhere."""
+    if marker.isalpha() or " " in marker:
+        return re.search(r"\b" + marker, lowered_text) is not None
+    return marker in lowered_text
