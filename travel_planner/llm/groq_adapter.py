@@ -15,9 +15,15 @@ from travel_planner.shared.exceptions import ConfigurationError, ExternalService
 MAX_ANSWER_TOKENS = 2048
 
 
+# 408 (request timeout) and 425 (too early) are client errors that are only temporary.
+TEMPORARY_CLIENT_ERRORS = (408, 425)
+
+
 def is_permanent_error(status_code) -> bool:
     """HTTP 400-428 (bad request, unknown model, request too large) fail again if the same request is sent."""
     if status_code is None:  # no HTTP status, e.g. a network error: worth trying again
+        return False
+    if status_code in TEMPORARY_CLIENT_ERRORS:
         return False
     return 400 <= status_code <= 428
 
