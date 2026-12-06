@@ -8,7 +8,7 @@ Thread-safety strategy:
   * Inputs are immutable: the query is a str and TripConstraints is frozen.
   * Agents keep no per-request state, so one agent object can be used by any thread.
   * Each worker returns its own ResearchFinding (it never writes shared data);
-    only this coordinating thread writes to the `findings` dictionary.
+    only this coordinating thread writes to the `results` dictionary.
   * The only shared mutable object (the MCP tool cache) is guarded by a lock
     inside McpToolGateway.
   * A time limit stops one slow service from blocking the whole workflow.
@@ -38,10 +38,16 @@ class ResearchCoordinator:
         jobs = [name for name in selected if name in self._agents]
         if not jobs:
             return {}
+        results = self._run_in_parallel(jobs, query, constraints)
+        return self._in_selected_order(jobs, results)
 
+    def _run_in_parallel(self, jobs: list[AgentName], query: str, constraints: TripConstraints) -> dict:
+        """Start one thread per agent and collect the findings that arrive within the time limit."""
         results = {}
         pool = ThreadPoolExecutor(max_workers=len(jobs), thread_name_prefix="research")
-        futures = [pool.submit(self._run_agent, self._agents[name], query, constraints) for name in jobs]
+        futures = []
+        for name in jobs:
+            futures.append(pool.submit(self._run_agent, self._agents[name], query, constraints))
         try:
             for future in as_completed(futures, timeout=self._timeout):
                 finding = future.result()  # _run_agent never raises
@@ -51,8 +57,10 @@ class ResearchCoordinator:
         finally:
             # Do not wait for a stuck thread; cancel jobs that have not started yet.
             pool.shutdown(wait=False, cancel_futures=True)
+        return results
 
-        # Return findings in the order the agents were selected; missing ones timed out.
+    def _in_selected_order(self, jobs: list[AgentName], results: dict) -> dict:
+        """Findings in the order the agents were selected; an agent without a result timed out."""
         findings = {}
         for name in jobs:
             if name in results:
