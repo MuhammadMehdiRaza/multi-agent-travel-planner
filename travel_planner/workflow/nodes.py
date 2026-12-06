@@ -14,7 +14,7 @@ from travel_planner.intake.service import IntakeService
 from travel_planner.planning.budget_report import BudgetAdvisor
 from travel_planner.planning.itinerary import FinalPlanComposer, ItineraryPlanner
 from travel_planner.research.coordinator import ResearchCoordinator
-from travel_planner.shared.exceptions import PersistenceError
+from travel_planner.shared.exceptions import PersistenceError, ValidationError
 from travel_planner.workflow.approval import ApprovalDecision, NextStep, RevisionPolicy
 from travel_planner.workflow.plan_store import ApprovalAuditLog, TripPlanRecord, TripPlanRepository
 from travel_planner.workflow.state import TravelState
@@ -109,21 +109,22 @@ class PlanningNodes:
             approved=approved,
             feedback=state.get("human_feedback", ""),
         )
-        record = TripPlanRecord.create(
-            thread_id=state.get("thread_id", ""),
-            user_id=state.get("user_id", ""),
-            user_query=state["user_query"],
-            destination=constraints_from(state).destination,
-            approved=approved,
-            revision_count=state.get("revision_count", 0),
-            budget_verdict=state.get("budget_verdict", "NOT_REQUESTED"),
-            final_plan=final_plan,
-        )
         try:
+            # TripPlanRecord checks its own rules (for example: the plan text is not empty).
+            record = TripPlanRecord.create(
+                thread_id=state.get("thread_id", ""),
+                user_id=state.get("user_id", ""),
+                user_query=state["user_query"],
+                destination=constraints_from(state).destination,
+                approved=approved,
+                revision_count=state.get("revision_count", 0),
+                budget_verdict=state.get("budget_verdict", "NOT_REQUESTED"),
+                final_plan=final_plan,
+            )
             self._plan_repository.save_plan(record)
-        except PersistenceError as error:
+        except (ValidationError, PersistenceError) as error:
             # The user still gets the plan; only the history entry is missing.
-            logger.error("Could not save plan %s: %s", record.plan_id, error)
+            logger.error("Could not save the final plan of %s: %s", state.get("thread_id", ""), error)
             return {"final_response": final_plan, "plan_id": "",
                     "storage_warning": "The plan was created but could not be saved to your history."}
         return {"final_response": final_plan, "plan_id": record.plan_id, "storage_warning": ""}
