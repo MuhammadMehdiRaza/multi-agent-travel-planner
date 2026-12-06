@@ -18,23 +18,26 @@ from travel_planner.shared.exceptions import ExternalServiceError
 MAX_RESULT_CHARS = 3000  # keeps LLM prompts small
 
 
-def tool_result_to_text(result, max_chars: int = MAX_RESULT_CHARS) -> str:
+def content_to_text(result) -> str:
     """MCP tools return strings, dicts or lists of content blocks; turn any of them into text."""
     if result is None:
-        text = ""
-    elif isinstance(result, str):
-        text = result
-    elif isinstance(result, list):
+        return ""
+    if isinstance(result, str):
+        return result
+    if isinstance(result, list):
         parts = []
         for item in result:
             if isinstance(item, dict) and "text" in item:
                 parts.append(str(item["text"]))
             else:
                 parts.append(str(item))
-        text = "\n".join(parts)
-    else:
-        text = str(result)
+        return "\n".join(parts)
+    return str(result)
 
+
+def tool_result_to_text(result, max_chars: int = MAX_RESULT_CHARS) -> str:
+    """The tool result as text, cut to max_chars so that LLM prompts stay small."""
+    text = content_to_text(result)
     if len(text) > max_chars:
         text = text[:max_chars] + " ...[truncated]"
     return text
