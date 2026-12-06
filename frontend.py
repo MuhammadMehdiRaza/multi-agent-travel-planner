@@ -102,6 +102,8 @@ def show_snapshot(facade, snapshot) -> None:
         st.subheader("Your approval")
         choice = st.radio("Approve this draft?", ["Yes", "No, revise it"], horizontal=True)
         feedback = st.text_area("What should change?", disabled=choice == "Yes")
+        if choice == "Yes":
+            feedback = ""  # a disabled box can still hold old text; an approval sends no feedback
         if st.button("Submit decision"):
             worked = run_action(
                 lambda: facade.submit_decision(snapshot.thread_id, choice == "Yes", feedback),
