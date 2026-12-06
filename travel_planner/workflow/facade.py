@@ -19,7 +19,7 @@ from langgraph.types import Command
 
 from travel_planner.shared.exceptions import InvalidApprovalError, InvalidRequestError
 from travel_planner.workflow.approval import ApprovalDecision
-from travel_planner.workflow.nodes import RESEARCH_FIELDS
+from travel_planner.workflow.nodes import research_sections
 from travel_planner.workflow.plan_store import TripPlanRecord, TripPlanRepository
 
 MAX_USER_ID_LENGTH = 100
@@ -90,10 +90,7 @@ class TravelPlanningFacade:
         else:
             status = PlanStatus.COMPLETED
 
-        sections = {}
-        for field_name, heading in RESEARCH_FIELDS.values():
-            if values.get(field_name):
-                sections[heading] = values[field_name]
+        sections = research_sections(values)  # the same rule as the planning nodes
         if values.get("budget_results"):
             sections["Budget"] = values["budget_results"]
 
