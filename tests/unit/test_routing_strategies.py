@@ -153,3 +153,17 @@ def test_keywords_still_match_common_word_endings():
     decision = keyword.route("I am flying to Dubai and staying in a hotel near the beach")
     assert A.FLIGHT in decision.selected_agents
     assert A.HOTEL in decision.selected_agents
+
+
+@pytest.mark.parametrize(
+    "query, expected_agent",
+    [
+        ("Find an affordable trip to Japan for 5 days", A.BUDGET),     # "afford" + "able"
+        ("Show me the cheapest flights to Dubai", A.BUDGET),           # "cheap" + "est"
+        ("Is it a rainy month in Bali, what should I pack", A.WEATHER),  # "rain" + "y"
+        ("Plan a 4 day Lisbon trip with seasonal events", A.WEATHER),  # "season" + "al"
+    ],
+)
+def test_keywords_match_common_adjective_endings(query, expected_agent):
+    # Found in the review of the D-06 fix: whole-word matching must still accept these endings.
+    assert expected_agent in keyword.route(query).selected_agents
