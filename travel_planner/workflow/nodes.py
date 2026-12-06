@@ -138,7 +138,11 @@ class PlanningNodes:
             "revision_count": state.get("revision_count", 0),
         })
         decision = ApprovalDecision.from_payload(answer)
-        self._audit_log.record_decision(state.get("thread_id", ""), decision.approved, decision.feedback)
+        try:
+            self._audit_log.record_decision(state.get("thread_id", ""), decision.approved, decision.feedback)
+        except PersistenceError as error:
+            # The decision is still applied; only its row in the approval history is missing.
+            logger.error("Could not record the decision of %s: %s", state.get("thread_id", ""), error)
 
         revisions_done = state.get("revision_count", 0)
         next_step = self._revision_policy.next_step(decision, revisions_done)
