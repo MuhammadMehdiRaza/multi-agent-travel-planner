@@ -30,11 +30,12 @@ def get_facade():
     return build_facade()
 
 
-def run_action(action, spinner_text: str) -> None:
-    """Run a facade call and show errors to the user instead of a stack trace."""
+def run_action(action, spinner_text: str) -> bool:
+    """Run a facade call and show errors to the user instead of a stack trace. True if it worked."""
     try:
         with st.spinner(spinner_text):
             st.session_state.snapshot = action()
+        return True
     except TravelPlannerError as error:
         # The full technical message goes to the log; the user sees a safe, plain message.
         logger.warning("Request failed: %s", error)
@@ -43,6 +44,7 @@ def run_action(action, spinner_text: str) -> None:
         # Last line of defence at the UI boundary: log the details, show a friendly message.
         logger.exception("Unexpected error in the user interface")
         st.error("Something went wrong. Please try again.")
+    return False
 
 
 def show_markdown(text: str) -> None:
@@ -101,11 +103,12 @@ def show_snapshot(facade, snapshot) -> None:
         choice = st.radio("Approve this draft?", ["Yes", "No, revise it"], horizontal=True)
         feedback = st.text_area("What should change?", disabled=choice == "Yes")
         if st.button("Submit decision"):
-            run_action(
+            worked = run_action(
                 lambda: facade.submit_decision(snapshot.thread_id, choice == "Yes", feedback),
                 "Updating your plan...",
             )
-            st.rerun()
+            if worked:
+                st.rerun()  # show the new state; after an error the message stays on the page
 
     if snapshot.status is PlanStatus.COMPLETED:
         st.divider()
