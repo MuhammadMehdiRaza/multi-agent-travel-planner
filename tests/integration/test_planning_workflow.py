@@ -254,3 +254,27 @@ def test_invalid_final_plan_still_completes_without_saving(tmp_path):
     assert done.status is PlanStatus.COMPLETED
     assert "could not be saved" in done.storage_warning
     assert facade.history("mehdi") == []
+
+
+def test_failing_approval_log_does_not_lose_the_decision(tmp_path):
+    # Found in the post-inspection review (D-12): record_decision had no error handling, so a database
+    # error while saving the decision stopped the session and the decision was lost.
+    class BrokenAuditStore(SqlitePlanStore):
+        def record_decision(self, thread_id, approved, feedback):
+            raise PersistenceError("sqlite", "database is locked")
+
+    class BrokenAuditFactory(SampleIntegrationFactory):
+        def create_plan_store(self):
+            return BrokenAuditStore(self._settings.sqlite_path)
+
+    settings = make_settings(tmp_path)
+    facade = assemble_facade(settings, make_llm(), BrokenAuditFactory(settings))
+    thread_id = facade.start_planning("mehdi", JAPAN_QUERY).thread_id
+
+    revised = facade.submit_decision(thread_id, approved=False, feedback="Add a day in Kyoto")
+    assert revised.status is PlanStatus.AWAITING_APPROVAL
+    assert revised.draft_itinerary == "Draft v2 with Kyoto"
+
+    done = facade.submit_decision(thread_id, approved=True, feedback="")
+    assert done.status is PlanStatus.COMPLETED
+    assert done.final_plan == "FINAL PLAN"
