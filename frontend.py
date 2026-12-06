@@ -70,10 +70,23 @@ def show_history(facade, user_id: str) -> None:
 
 
 def show_snapshot(facade, snapshot) -> None:
+    """One planning session: the research, the draft, then the approval form or the final plan."""
     if snapshot.status is PlanStatus.REJECTED:
         st.warning(f"Request not accepted: {snapshot.rejection_reason}")
         return
 
+    show_research(snapshot)
+    st.subheader(f"Draft itinerary (revision {snapshot.revision_count})")
+    show_markdown(snapshot.draft_itinerary)
+
+    if snapshot.status is PlanStatus.AWAITING_APPROVAL:
+        show_approval_form(facade, snapshot)
+    if snapshot.status is PlanStatus.COMPLETED:
+        show_final_plan(snapshot)
+
+
+def show_research(snapshot) -> None:
+    """The supervisor's plan and the research sections, in two columns."""
     st.subheader("Supervisor plan")
     st.write(snapshot.supervisor_reasoning)
     st.caption(f"Agents: {', '.join(snapshot.selected_agents)} | routing: {snapshot.routing_strategy}")
@@ -90,34 +103,35 @@ def show_snapshot(facade, snapshot) -> None:
         with column:
             st.subheader(heading)
             if heading == "Budget" and snapshot.budget_verdict in VERDICT_STYLE:
-                verdict_text = snapshot.budget_verdict.replace('_', ' ')
-                VERDICT_STYLE[snapshot.budget_verdict](f"Budget verdict: {verdict_text}")
+                show_verdict = VERDICT_STYLE[snapshot.budget_verdict]
+                show_verdict(f"Budget verdict: {snapshot.budget_verdict.replace('_', ' ')}")
             show_markdown(text)
 
-    st.subheader(f"Draft itinerary (revision {snapshot.revision_count})")
-    show_markdown(snapshot.draft_itinerary)
 
-    if snapshot.status is PlanStatus.AWAITING_APPROVAL:
-        st.divider()
-        st.subheader("Your approval")
-        choice = st.radio("Approve this draft?", ["Yes", "No, revise it"], horizontal=True)
-        feedback = st.text_area("What should change?", disabled=choice == "Yes")
-        if choice == "Yes":
-            feedback = ""  # a disabled box can still hold old text; an approval sends no feedback
-        if st.button("Submit decision"):
-            worked = run_action(
-                lambda: facade.submit_decision(snapshot.thread_id, choice == "Yes", feedback),
-                "Updating your plan...",
-            )
-            if worked:
-                st.rerun()  # show the new state; after an error the message stays on the page
+def show_approval_form(facade, snapshot) -> None:
+    """Approve the draft, or reject it with feedback."""
+    st.divider()
+    st.subheader("Your approval")
+    choice = st.radio("Approve this draft?", ["Yes", "No, revise it"], horizontal=True)
+    feedback = st.text_area("What should change?", disabled=choice == "Yes")
+    if choice == "Yes":
+        feedback = ""  # a disabled box can still hold old text; an approval sends no feedback
+    if st.button("Submit decision"):
+        worked = run_action(
+            lambda: facade.submit_decision(snapshot.thread_id, choice == "Yes", feedback),
+            "Updating your plan...",
+        )
+        if worked:
+            st.rerun()  # show the new state; after an error the message stays on the page
 
-    if snapshot.status is PlanStatus.COMPLETED:
-        st.divider()
-        st.subheader("Final travel plan")
-        if snapshot.storage_warning:
-            st.warning(snapshot.storage_warning)
-        show_markdown(snapshot.final_plan)
+
+def show_final_plan(snapshot) -> None:
+    """The final plan, with a warning if it could not be saved."""
+    st.divider()
+    st.subheader("Final travel plan")
+    if snapshot.storage_warning:
+        st.warning(snapshot.storage_warning)
+    show_markdown(snapshot.final_plan)
 
 
 def main() -> None:
