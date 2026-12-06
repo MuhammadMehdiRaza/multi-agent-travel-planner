@@ -1,6 +1,7 @@
 import pytest
 
 from travel_planner.domain.models import (
+    MAX_DESTINATION_CHARS,
     AgentName,
     ResearchFinding,
     RoutingDecision,
@@ -146,3 +147,15 @@ def test_failed_research_text_hides_technical_details():
     assert "unavailable" in text.lower()
     assert "tvly-secret" not in text and "401" not in text
     assert "tvly-secret" in finding.error  # the details are kept for the logs
+
+
+def test_llm_destination_is_cut_to_the_size_of_the_destination_column():
+    # Found in the post-inspection review (D-11): destination is VARCHAR(200) in schema.sql, but the text
+    # extracted by the LLM had no limit, so PostgreSQL would refuse to store the final plan.
+    constraints = TripConstraints.from_mapping({"destination": "x" * 201})
+    assert MAX_DESTINATION_CHARS == 200
+    assert len(constraints.destination) == 200
+
+
+def test_destination_of_exactly_200_characters_is_kept():
+    assert TripConstraints.from_mapping({"destination": "y" * 200}).destination == "y" * 200

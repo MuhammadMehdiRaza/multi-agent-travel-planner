@@ -13,6 +13,8 @@ from travel_planner.shared.exceptions import ValidationError
 
 MIN_DURATION_DAYS = 1
 MAX_DURATION_DAYS = 60
+# The destination column of trip_plans is VARCHAR(200) (travel_planner/workflow/schema.sql).
+MAX_DESTINATION_CHARS = 200
 
 WORD_NUMBERS = {
     "a": 1, "an": 1, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5,
@@ -173,7 +175,7 @@ class TripConstraints:
             duration = None
 
         return cls(
-            destination=clean_text(data.get("destination")),
+            destination=clean_text(data.get("destination"))[:MAX_DESTINATION_CHARS],
             origin=clean_text(data.get("origin")),
             duration_days=duration,
             budget_text=clean_text(data.get("budget_text", data.get("budget"))),
