@@ -150,15 +150,7 @@ class KeywordRoutingStrategy(RoutingStrategy):
     def route(self, query: str) -> RoutingDecision:
         lowered = query.lower()
         budget_text = self.find_budget(query)
-
-        agents = []
-        for agent, words in AGENT_KEYWORDS.items():
-            if contains_word(lowered, words):
-                agents.append(agent)
-        if not agents or contains_word(lowered, COMPLETE_TRIP_WORDS):
-            agents = list(RESEARCH_AGENTS)  # a general trip request needs all research
-        if budget_text or contains_word(lowered, BUDGET_KEYWORDS):
-            agents.append(AgentName.BUDGET)
+        agents = self.select_agents(lowered, budget_text)
 
         constraints = TripConstraints.from_mapping({
             "destination": self.find_destination(query),
@@ -174,6 +166,19 @@ class KeywordRoutingStrategy(RoutingStrategy):
             reasoning=f"Rule-based routing selected: {names}",
             strategy_name=self.name,
         )
+
+    @staticmethod
+    def select_agents(lowered_query: str, budget_text: str) -> list[AgentName]:
+        """The agents whose keywords appear in the request; all research agents for a general trip."""
+        agents = []
+        for agent, words in AGENT_KEYWORDS.items():
+            if contains_word(lowered_query, words):
+                agents.append(agent)
+        if not agents or contains_word(lowered_query, COMPLETE_TRIP_WORDS):
+            agents = list(RESEARCH_AGENTS)  # a general trip request needs all research
+        if budget_text or contains_word(lowered_query, BUDGET_KEYWORDS):
+            agents.append(AgentName.BUDGET)
+        return agents
 
     @staticmethod
     def find_destination(query: str) -> str:
