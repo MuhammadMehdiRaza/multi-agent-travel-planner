@@ -55,6 +55,26 @@ Japan request gives the OVER BUDGET verdict and a draft; a rejection without fee
 the revision and the approval produce a stored plan; the approval is stored with empty feedback (D-09). Four
 calls hit Groq's rate limit (HTTP 429) and all four were recovered by the retry decorator.
 
+## VAL-03: live smoke test of the five external functions (QR-07)
+
+Each function called once through the project's adapters on the final build:
+
+| External function | Result |
+|---|---|
+| Groq chat | answered ("Tokyo") |
+| AviationStack flight schedule (departures from LHE) | 3 flights returned (first: Pakistan International Airlines PK5715) |
+| Tavily web search | hotel search results returned |
+| OpenWeather current weather (own weather MCP server) | Tokyo 14.49 C, clear sky |
+| OpenWeather forecast | three-hourly forecast returned |
+| **Total** | **5 of 5 returned data** |
+
+## VAL-04: live mode with PostgreSQL (QR-08, FR-08)
+
+Only `DATA_SOURCE=live` was changed (0 code changes). The Lahore-Tokyo request selected all five agents and
+filled the Flights, Weather, Hotels and Budget sections with live data; after approval a PostgreSQL 16 server
+held the plan (Tokyo, approved, FEASIBLE), the approval event and the four LangGraph checkpoint tables. Three
+Groq rate-limit errors (HTTP 429) were recovered by the retry decorator.
+
 ## CI runs and pull requests (GitHub, 6 December 2026, after pull request #58)
 
 | Measure | Result |
