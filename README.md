@@ -1,5 +1,7 @@
 # Multi-Agent Travel Planner
 
+[![CI](https://github.com/MuhammadMehdiRaza/multi-agent-travel-planner/actions/workflows/ci.yml/badge.svg)](https://github.com/MuhammadMehdiRaza/multi-agent-travel-planner/actions/workflows/ci.yml)
+
 A multi-agent AI system that turns a natural-language travel request (for example
 *"Plan a 7-day Japan trip under 2 lakhs"*) into a researched, budget-checked and
 human-approved travel plan. A supervisor routes the request to specialist agents for
@@ -15,10 +17,11 @@ Semester project for **SE423 Software Construction and Development** and
 | Mian Muhammad Owais | 2023316 | Module 1 - Request Intake & Guardrails; Module 3 - Budget & Itinerary Planning; 5.3 LLM reliability decorators |
 | Muhammad Mehdi Raza | 2023466 | Module 2 - Travel Research Integration; Module 5 - Shared Kernel; 4.4 integration factories |
 
-> **Status - Milestone 2 (working architecture).** The system runs end-to-end in sample mode
-> and in live mode. Every module was built test-first on its own feature branch and merged into
-> `main` through a reviewed pull request. Milestone baselines are tagged on `main`
-> (`m1-baseline`, `m2-baseline`).
+> **Status - Milestone 3 (final system, v1.0).** All modules are complete and integrated, and the
+> system runs end-to-end in sample mode and in live mode. Defects found in the Milestone 2
+> inspection were fixed test-first, and code smells found by static analysis were refactored with
+> the test suite kept green. Milestone baselines are tagged on `main`
+> (`m1-baseline`, `m2-baseline`, `v1.0-m3`).
 
 ---
 
@@ -113,6 +116,12 @@ The CI pipeline (`.github/workflows/ci.yml`) runs the tests, a 60% coverage gate
 pylint quality gate on every push and pull request.
 
 ---
+
+## Documentation
+
+- [Design: architecture, patterns, SOLID and thread safety, with the UML diagrams](docs/design/DESIGN.md)
+- [Refactoring log: code smells with before/after complexity](docs/refactoring_log.md)
+- [Live demo script](docs/demo_script.md)
 
 ## Contributing and branch strategy
 
