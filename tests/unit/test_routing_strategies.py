@@ -134,3 +134,36 @@ def test_fallback_strategy_prefers_primary_when_it_works():
     decision = FallbackRoutingStrategy(primary, KeywordRoutingStrategy()).route("Weather in Istanbul")
     assert decision.selected_agents == (A.HOTEL, A.ITINERARY)
     assert decision.strategy_name == "llm"
+
+
+# ------------------------------------------------------------------ keyword matching uses whole words
+@pytest.mark.parametrize(
+    "query, wrong_agent",
+    [
+        ("Find a hotel in Costa Rica for 5 days", A.BUDGET),            # "cost" is not "Costa"
+        ("Book a hotel near the Rainbow Bridge in Tokyo", A.WEATHER),   # "rain" is not "Rainbow"
+    ],
+)
+def test_keywords_do_not_match_the_start_of_longer_words(query, wrong_agent):
+    # Found in the Milestone 2 inspection: keywords matched the start of any word.
+    assert wrong_agent not in keyword.route(query).selected_agents
+
+
+def test_keywords_still_match_common_word_endings():
+    decision = keyword.route("I am flying to Dubai and staying in a hotel near the beach")
+    assert A.FLIGHT in decision.selected_agents
+    assert A.HOTEL in decision.selected_agents
+
+
+@pytest.mark.parametrize(
+    "query, expected_agent",
+    [
+        ("Find an affordable trip to Japan for 5 days", A.BUDGET),     # "afford" + "able"
+        ("Show me the cheapest flights to Dubai", A.BUDGET),           # "cheap" + "est"
+        ("Is it a rainy month in Bali, what should I pack", A.WEATHER),  # "rain" + "y"
+        ("Plan a 4 day Lisbon trip with seasonal events", A.WEATHER),  # "season" + "al"
+    ],
+)
+def test_keywords_match_common_adjective_endings(query, expected_agent):
+    # Found in the review of the D-06 fix: whole-word matching must still accept these endings.
+    assert expected_agent in keyword.route(query).selected_agents

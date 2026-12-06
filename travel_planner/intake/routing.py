@@ -128,10 +128,18 @@ BUDGET_PATTERN = re.compile(
 )
 
 
+# A keyword may end with a common English ending: "flight" matches "flights", "stay" matches "staying",
+# "afford" matches "affordable", "cheap" matches "cheapest" and "rain" matches "rainy".
+WORD_ENDINGS = r"(s|es|ed|ing|er|ers|est|able|al|y)?"
+
+
 def contains_word(text: str, words: list[str]) -> bool:
-    """True if any of the words starts a word in the text ("flight" also matches "flights")."""
+    """True if a whole word of the text is one of the words, maybe with a common ending.
+
+    "cost" matches "costs" but not "Costa", and "rain" matches "raining" but not "Rainbow".
+    """
     for word in words:
-        if re.search(r"\b" + re.escape(word), text):
+        if re.search(r"\b" + re.escape(word) + WORD_ENDINGS + r"\b", text):
             return True
     return False
 
