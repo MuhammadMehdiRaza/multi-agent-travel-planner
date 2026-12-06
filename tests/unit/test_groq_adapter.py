@@ -101,3 +101,13 @@ def test_sdk_requests_have_a_timeout_and_do_not_duplicate_outer_retries(fake_gro
     GroqChatAdapter("test-model", "key")
     assert fake_groq.created[0].kwargs["timeout"] == 30.0
     assert fake_groq.created[0].kwargs["max_retries"] == 0
+
+
+@pytest.mark.parametrize("status", [408, 425])
+def test_request_timeout_and_too_early_are_retryable(fake_groq, status):
+    # Found in the Milestone 2 inspection: 408 and 425 are temporary, so they must be retried.
+    adapter = GroqChatAdapter("openai/gpt-oss-120b", "key")
+    fake_groq.created[0].error = StatusError(status)
+    with pytest.raises(ExternalServiceError) as caught:
+        adapter.complete("s", "u")
+    assert caught.value.retryable is True
