@@ -243,3 +243,14 @@ def test_research_agent_time_out_still_produces_the_draft(tmp_path):
     assert snapshot.status is PlanStatus.AWAITING_APPROVAL
     assert snapshot.research_failures == ("Weather",)
     assert snapshot.sections["Hotels"] == "Hotel guidance: Shinjuku"
+
+
+def test_invalid_final_plan_still_completes_without_saving(tmp_path):
+    # Found in the Milestone 2 inspection: an empty final plan made TripPlanRecord raise ValidationError.
+    facade = make_facade(tmp_path, llm=make_llm(**{"final, user-ready": "   "}))
+    thread_id = facade.start_planning("mehdi", JAPAN_QUERY).thread_id
+    done = facade.submit_decision(thread_id, approved=True, feedback="")
+
+    assert done.status is PlanStatus.COMPLETED
+    assert "could not be saved" in done.storage_warning
+    assert facade.history("mehdi") == []
