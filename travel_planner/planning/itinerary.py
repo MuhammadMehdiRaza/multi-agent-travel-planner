@@ -38,6 +38,8 @@ Make the output structured, practical and ready for human review."""
 FEEDBACK_SECTION = """
 Reviewer feedback on the previous draft (you MUST address it):
 {feedback}
+If the feedback changes the trip length or the destination, write one line at the top of the itinerary
+saying that the budget analysis refers to the original request.
 """
 
 

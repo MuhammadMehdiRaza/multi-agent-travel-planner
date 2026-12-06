@@ -99,3 +99,11 @@ def test_long_research_is_shortened_before_it_is_sent_to_the_llm():
     for _, prompt in llm.prompts:
         assert len(prompt) < 6_000
         assert "[shortened]" in prompt
+
+
+def test_revision_prompt_says_the_budget_is_for_the_original_request():
+    # Found in the Milestone 2 inspection (D-10): a revision that changed the trip length kept the old
+    # budget without saying so.
+    llm = ScriptedLLMClient(["plan"])
+    ItineraryPlanner(llm).draft("q", JAPAN, {}, "Budget table", feedback="Make it a 5-day trip")
+    assert "budget analysis refers to the original request" in llm.prompts[0][1]
