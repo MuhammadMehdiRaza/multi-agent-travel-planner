@@ -102,3 +102,23 @@ def test_research_takes_at_most_1_5_times_the_slowest_agent():
 
     print(f"QR-02 ratios: {' '.join(f'{ratio:.3f}' for ratio in ratios)}; worst {max(ratios):.3f}")
     assert max(ratios) <= 1.5  # one after another the ratio would be (0.30 + 0.20 + 0.25) / 0.30 = 2.5
+
+
+def test_parallel_requests_keep_their_results_apart():
+    # Race check: ONE coordinator (one set of agent objects) serves four requests at the same time.
+    coordinator = make_coordinator(SlowAgent(A.FLIGHT, 0.05), SlowAgent(A.HOTEL, 0.05))
+    results = {}
+
+    def plan(city):
+        results[city] = coordinator.run([A.FLIGHT, A.HOTEL], "q", TripConstraints(destination=city))
+
+    threads = [threading.Thread(target=plan, args=(city,)) for city in ("Tokyo", "Paris", "Dubai", "Rome")]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+
+    assert len(results) == 4
+    for city, findings in results.items():
+        assert findings[A.FLIGHT].summary == f"flight_agent result for {city}"
+        assert findings[A.HOTEL].summary == f"hotel_agent result for {city}"
